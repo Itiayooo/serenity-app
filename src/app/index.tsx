@@ -1,33 +1,18 @@
-import { ScrollView, Pressable, Text, StyleSheet } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
-import { useAuth } from '@/lib/auth';
+import { ScrollView, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import Navbar from '@/components/Navbar';
 import Hero from '@/components/landing/Hero';
 import WelcomeSection from '@/components/landing/WelcomeSection';
 import RoomsShowcase from '@/components/landing/RoomShowcase';
-import TestimonialsShowcase from '@/components/landing/TestimonialShowcase'
+import TestimonialsShowcase from '@/components/landing/TestimonialShowcase';
 import Footer from '@/components/landing/Footer';
 
 export default function Home() {
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'Grand Azure',
-          headerRight: () =>
-            authLoading ? null : user ? (
-              <Pressable onPress={() => router.push('/profile')}>
-                <Text style={styles.headerLink}>Account</Text>
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => router.push('/login')}>
-                <Text style={styles.headerLink}>Log in</Text>
-              </Pressable>
-            ),
-        }}
-      />
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar style="light" />
       <ScrollView>
         <Hero />
         <WelcomeSection />
@@ -35,10 +20,7 @@ export default function Home() {
         <TestimonialsShowcase />
         <Footer />
       </ScrollView>
-    </>
+      <Navbar />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  headerLink: { color: '#8C6D46', fontWeight: '600', fontSize: 16 },
-});

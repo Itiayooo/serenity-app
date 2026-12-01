@@ -99,7 +99,7 @@ export default function Hero() {
 }
 
 const styles = StyleSheet.create({
-    hero: { justifyContent: 'space-between', paddingTop: 24, paddingBottom: 20, paddingHorizontal: 16 },
+    hero: { justifyContent: 'space-between', paddingTop: 140, paddingBottom: 20, paddingHorizontal: 16 },
     // overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
     overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
     textBlock: { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 8 },
