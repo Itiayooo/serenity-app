@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, Image, FlatList, Pressable, ActivityIndicator,
@@ -6,9 +7,12 @@ import {
 import { Stack, useRouter } from 'expo-router';
 import { api } from '@/lib/api';
 import { Room, naira } from '@/lib/types';
+import { useAuth } from '@/lib/auth';
 
 export default function Rooms() {
   const router = useRouter();
+  const { user, loading: authLoading, logout } = useAuth();
+
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,11 +63,22 @@ export default function Rooms() {
       <Stack.Screen
         options={{
           title: 'Grand Azure',
-          headerRight: () => (
-            <Pressable onPress={() => router.push('/login')}>
-              <Text style={styles.headerLink}>Log in</Text>
-            </Pressable>
-          ),
+          headerLeft: () =>
+            user ? (
+              <Pressable onPress={logout}>
+                <Text style={styles.headerLink}>Log out</Text>
+              </Pressable>
+            ) : null,
+          headerRight: () =>
+            authLoading ? null : user ? (
+              <Pressable onPress={() => router.push('/bookings')}>
+                <Text style={styles.headerLink}>My bookings</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => router.push('/login')}>
+                <Text style={styles.headerLink}>Log in</Text>
+              </Pressable>
+            ),
         }}
       />
       <FlatList

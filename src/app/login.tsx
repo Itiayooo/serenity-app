@@ -1,13 +1,16 @@
+
 import { useState } from 'react';
 import {
     View, Text, TextInput, Pressable, ActivityIndicator, StyleSheet,
     KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { api, saveToken } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 export default function Login() {
     const router = useRouter();
+    const { login } = useAuth();
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -21,11 +24,7 @@ export default function Login() {
         }
         setLoading(true);
         try {
-            const data = await api('/auth/login', {
-                method: 'POST',
-                body: JSON.stringify({ email: email.trim(), password }),
-            });
-            await saveToken(data.token);
+            await login(email.trim(), password);
             router.replace('/');
         } catch (e: any) {
             setError(e.message);
