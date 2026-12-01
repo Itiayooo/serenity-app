@@ -121,7 +121,7 @@ export default function Search() {
                 ListEmptyComponent={
                     rooms ? (
                         <Text style={styles.empty}>No rooms free for those dates. Try other dates.</Text>
-                    ) : null
+                    ) : undefined
                 }
                 renderItem={({ item }) => (
                     <Pressable
