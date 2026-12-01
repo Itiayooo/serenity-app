@@ -1,11 +1,16 @@
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+
+import { useState } from 'react';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, Alert, StyleSheet } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { useAuth } from '@/lib/auth';
 import { naira, fmtDate, nightsBetween } from '@/lib/types';
 
 export default function Receipt() {
     const router = useRouter();
     const { user } = useAuth();
+    const [saving, setSaving] = useState(false);
     const { data } = useLocalSearchParams<{ data?: string }>();
 
     let res: any = null;
@@ -40,9 +45,52 @@ export default function Receipt() {
         ['Guests', String(b.guests)],
         ['Status', b.status],
     ];
+
     if (guest) {
         rows.push(['Guest', `${guest.firstName} ${guest.lastName}`]);
         rows.push(['Email', guest.email]);
+    }
+
+    const esc = (s: any) =>
+        String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    async function onDownload() {
+        setSaving(true);
+        try {
+            const all: [string, string][] = [...rows, ['Total paid', naira(b.totalPrice)]];
+            const html = `
+              <html><body style="font-family: Helvetica, Arial, sans-serif; padding: 32px; color: #1C2024;">
+                <h1 style="margin:0;">Grand Azure Hotel</h1>
+                <p style="color:#5a5a5a;margin:4px 0 24px;">Official Booking Receipt</p>
+                <table style="width:100%;border-collapse:collapse;">
+                  ${all
+                    .map(
+                        ([l, v]) =>
+                            `<tr><td style="padding:10px 0;border-bottom:1px solid #ddd;color:#5a5a5a;">${esc(l)}</td><td style="padding:10px 0;border-bottom:1px solid #ddd;text-align:right;font-weight:600;">${esc(v)}</td></tr>`
+                    )
+                    .join('')}
+                </table>
+                <p style="margin-top:24px;color:#5a5a5a;font-size:12px;">
+                  Verify this booking: https://grandazure.vercel.app/verify/${encodeURIComponent(b.paymentReference)}
+                </p>
+              </body></html>`;
+
+            const { uri } = await Print.printToFileAsync({ html });
+
+            if (await Sharing.isAvailableAsync()) {
+                await Sharing.shareAsync(uri, {
+                    mimeType: 'application/pdf',
+                    dialogTitle: 'Save or share receipt',
+                    UTI: 'com.adobe.pdf',
+                });
+            } else {
+                Alert.alert('PDF created', 'Sharing is not available on this device.');
+            }
+        } catch (e: any) {
+            Alert.alert('Could not create PDF', e.message);
+        } finally {
+            setSaving(false);
+        }
     }
 
     return (
@@ -71,9 +119,18 @@ export default function Receipt() {
                     </View>
                 </View>
 
+                <Pressable style={styles.outline} onPress={onDownload} disabled={saving}>
+                    {saving ? (
+                        <ActivityIndicator color="#8C6D46" />
+                    ) : (
+                        <Text style={styles.outlineText}>Download receipt (PDF)</Text>
+                    )}
+                </Pressable>
+
                 <Pressable style={styles.button} onPress={() => router.replace('/')}>
                     <Text style={styles.buttonText}>Back to rooms</Text>
                 </Pressable>
+
                 {user && (
                     <Pressable style={styles.outline} onPress={() => router.replace('/bookings')}>
                         <Text style={styles.outlineText}>View my bookings</Text>

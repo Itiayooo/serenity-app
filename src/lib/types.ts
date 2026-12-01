@@ -56,3 +56,17 @@ export const fromYMD = (s: string) => {
     const [y, m, d] = s.split('-').map(Number);
     return new Date(y, m - 1, d);
 };
+
+export type Testimonial = {
+    _id: string;
+    name: string;
+    message: string;
+    location?: string;
+    role?: string;
+};
+
+export const addDays = (ymd: string, n: number) => {
+    const d = fromYMD(ymd);
+    d.setDate(d.getDate() + n);
+    return toYMD(d);
+};

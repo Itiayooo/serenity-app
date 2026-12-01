@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     View, Text, Image, FlatList, Pressable, ActivityIndicator, StyleSheet,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import DateField from '@/components/date-field';
 import { api } from '@/lib/api';
 import { Room, naira, toYMD, fromYMD, nightsBetween } from '@/lib/types';
@@ -15,15 +15,25 @@ const addDays = (ymd: string, n: number) => {
 
 export default function Search() {
     const router = useRouter();
+    const params = useLocalSearchParams<{
+        checkIn?: string;
+        checkOut?: string;
+        guests?: string;
+        auto?: string;
+    }>();
     const today = toYMD(new Date());
-    const [checkIn, setCheckIn] = useState(today);
-    const [checkOut, setCheckOut] = useState(addDays(today, 1));
-    const [guests, setGuests] = useState(1);
+    const [checkIn, setCheckIn] = useState(params.checkIn ?? today);
+    const [checkOut, setCheckOut] = useState(params.checkOut ?? addDays(today, 1));
+    const [guests, setGuests] = useState(Number(params.guests) || 1);
     const [rooms, setRooms] = useState<Room[] | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
     const nights = nightsBetween(checkIn, checkOut);
+
+    useEffect(() => {
+        if (params.auto) onSearch();
+    }, []);
 
     function onCheckIn(v: string) {
         setCheckIn(v);
