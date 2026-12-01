@@ -15,3 +15,32 @@ export type Room = {
 
 export const naira = (n: number) =>
     '₦' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+export type Booking = {
+    _id: string;
+    roomType: Room | null;
+    physicalRoom?: { roomNumber: string | number } | null;
+    checkIn: string;
+    checkOut: string;
+    guests: number;
+    totalPrice: number;
+    status: string;
+    paymentStatus: string;
+    paymentReference: string;
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// dates come as YYYY-MM-DD (or full ISO), so read them as plain text to avoid timezone shifts
+export const fmtDate = (s: string) => {
+    const [y, m, d] = s.slice(0, 10).split('-');
+    return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
+};
+
+export const nightsBetween = (a: string, b: string) => {
+    const t = (s: string) => {
+        const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+        return Date.UTC(y, m - 1, d);
+    };
+    return Math.round((t(b) - t(a)) / 86400000);
+};
