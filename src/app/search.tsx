@@ -1,196 +1,165 @@
 import { useEffect, useState } from 'react';
 import {
-    View, Text, Image, FlatList, Pressable, ActivityIndicator, StyleSheet,
+    View, Text, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import DateField from '@/components/date-field';
+import { StatusBar } from 'expo-status-bar';
+import Navbar from '@/components/Navbar';
+import PageHero from '@/components/PageHero';
+import SearchCard from '@/components/SearchCard';
+import Footer from '@/components/landing/Footer';
 import { api } from '@/lib/api';
-import { Room, naira, toYMD, fromYMD, nightsBetween } from '@/lib/types';
+import { Room, fmtDate } from '@/lib/types';
 
-const addDays = (ymd: string, n: number) => {
-    const d = fromYMD(ymd);
-    d.setDate(d.getDate() + n);
-    return toYMD(d);
-};
+const fallbackImage = require('../../assets/images/room_hero.jpg');
 
-export default function Search() {
+function Stars({ rating }: { rating: number }) {
+    return (
+        <View style={{ flexDirection: 'row' }}>
+            {[0, 1, 2, 3, 4].map((i) => (
+                <Text key={i} style={{ fontSize: 16, color: i < Math.round(rating || 0) ? '#fbbf24' : '#d1d5db' }}>
+                    ★
+                </Text>
+            ))}
+        </View>
+    );
+}
+
+export default function Rooms() {
     const router = useRouter();
-    const params = useLocalSearchParams<{
+    const { checkIn, checkOut, guests } = useLocalSearchParams<{
         checkIn?: string;
         checkOut?: string;
         guests?: string;
-        auto?: string;
     }>();
-    const today = toYMD(new Date());
-    const [checkIn, setCheckIn] = useState(params.checkIn ?? today);
-    const [checkOut, setCheckOut] = useState(params.checkOut ?? addDays(today, 1));
-    const [guests, setGuests] = useState(Number(params.guests) || 1);
-    const [rooms, setRooms] = useState<Room[] | null>(null);
-    const [loading, setLoading] = useState(false);
+    const isFiltered = Boolean(checkIn && checkOut);
+
+    const [rooms, setRooms] = useState<Room[]>([]);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const nights = nightsBetween(checkIn, checkOut);
-
     useEffect(() => {
-        if (params.auto) onSearch();
-    }, []);
-
-    function onCheckIn(v: string) {
-        setCheckIn(v);
-        if (nightsBetween(v, checkOut) < 1) setCheckOut(addDays(v, 1));
-        setRooms(null);
-    }
-
-    function onCheckOut(v: string) {
-        setCheckOut(v);
-        setRooms(null);
-    }
-
-    async function onSearch() {
-        setError('');
-        if (nights < 1) {
-            setError('Check-out must be after check-in');
-            return;
-        }
+        let cancelled = false;
         setLoading(true);
-        try {
-            const data: any = await api(
-                `/rooms/available?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`
-            );
-            setRooms(Array.isArray(data) ? data : data.rooms ?? []);
-        } catch (e: any) {
-            setError(e.message);
-        } finally {
-            setLoading(false);
-        }
+        setError('');
+        const path = isFiltered
+            ? `/rooms/available?checkIn=${checkIn}&checkOut=${checkOut}${guests ? `&guests=${guests}` : ''}`
+            : '/rooms';
+        api<any>(path)
+            .then((data) => {
+                if (!cancelled) setRooms(Array.isArray(data) ? data : data.rooms ?? []);
+            })
+            .catch((e) => {
+                if (!cancelled) setError(e.message || 'Failed to fetch rooms');
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [checkIn, checkOut, guests, isFiltered]);
+
+    function onSearch(ci: string, co: string, g: number | null) {
+        router.setParams({ checkIn: ci, checkOut: co, guests: g ? String(g) : undefined });
     }
 
-    const form = (
-        <View style={styles.form}>
-            <View style={styles.row}>
-                <DateField
-                    label="Check-in"
-                    value={checkIn}
-                    minimumDate={fromYMD(today)}
-                    onChange={onCheckIn}
-                />
-                <DateField
-                    label="Check-out"
-                    value={checkOut}
-                    minimumDate={fromYMD(addDays(checkIn, 1))}
-                    onChange={onCheckOut}
-                />
-            </View>
-
-            <View style={styles.guestRow}>
-                <Text style={styles.guestLabel}>Guests</Text>
-                <View style={styles.stepper}>
-                    <Pressable
-                        style={styles.stepBtn}
-                        onPress={() => { setGuests(Math.max(1, guests - 1)); setRooms(null); }}
-                    >
-                        <Text style={styles.stepText}>-</Text>
-                    </Pressable>
-                    <Text style={styles.guestCount}>{guests}</Text>
-                    <Pressable
-                        style={styles.stepBtn}
-                        onPress={() => { setGuests(Math.min(10, guests + 1)); setRooms(null); }}
-                    >
-                        <Text style={styles.stepText}>+</Text>
-                    </Pressable>
-                </View>
-            </View>
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-
-            <Pressable style={styles.button} onPress={onSearch} disabled={loading}>
-                {loading ? (
-                    <ActivityIndicator color="#fff" />
-                ) : (
-                    <Text style={styles.buttonText}>Search rooms</Text>
-                )}
-            </Pressable>
-
-            {rooms && (
-                <Text style={styles.resultsTitle}>
-                    {rooms.length} room type{rooms.length === 1 ? '' : 's'} available · {nights} night
-                    {nights === 1 ? '' : 's'}
-                </Text>
-            )}
-        </View>
-    );
+    function openRoom(room: Room) {
+        router.push({
+            pathname: '/room/[id]',
+            params: {
+                id: room._id,
+                ...(isFiltered ? { checkIn, checkOut } : {}),
+                ...(isFiltered && guests ? { guests } : {}),
+            },
+        });
+    }
 
     return (
-        <>
-            <Stack.Screen options={{ title: 'Search rooms' }} />
-            <FlatList
-                data={rooms ?? []}
-                keyExtractor={(r) => r._id}
-                ListHeaderComponent={form}
-                contentContainerStyle={styles.list}
-                ListEmptyComponent={
-                    rooms ? (
-                        <Text style={styles.empty}>No rooms free for those dates. Try other dates.</Text>
-                    ) : undefined
-                }
-                renderItem={({ item }) => (
-                    <Pressable
-                        style={styles.card}
-                        onPress={() =>
-                            router.push({
-                                pathname: '/room/[id]',
-                                params: { id: item._id, checkIn, checkOut, guests: String(guests) },
-                            })
-                        }
-                    >
-                        {item.images?.[0] ? (
-                            <Image source={{ uri: item.images[0] }} style={styles.image} />
-                        ) : (
-                            <View style={[styles.image, styles.noImage]} />
-                        )}
-                        <View style={styles.cardBody}>
-                            <Text style={styles.name}>{item.name}</Text>
-                            <Text style={styles.meta}>
-                                {item.bedType} · Up to {item.capacity} guests
-                            </Text>
-                            <Text style={styles.price}>{naira(item.pricePerNight * nights)}</Text>
-                            <Text style={styles.meta}>
-                                {naira(item.pricePerNight)} x {nights} night{nights === 1 ? '' : 's'}
-                            </Text>
+        <View style={{ flex: 1, backgroundColor: '#fff' }}>
+            <Stack.Screen options={{ headerShown: false }} />
+            <StatusBar style="light" />
+            <ScrollView>
+                <PageHero
+                    source={fallbackImage}
+                    title={'Choose Your\nPerfect Stay'}
+                    description="From cozy standard rooms to luxurious suites, find the space that suits your journey."
+                >
+                    <SearchCard
+                        initialCheckIn={checkIn}
+                        initialCheckOut={checkOut}
+                        initialGuests={guests ? Number(guests) : null}
+                        onSearch={onSearch}
+                    />
+                </PageHero>
+
+                <View style={styles.section}>
+                    <Text style={styles.title}>A Room For Every Desire</Text>
+                    <Text style={styles.desc}>
+                        Immerse yourself in beautifully designed accommodations tailored to elevate your experience.
+                    </Text>
+                    {isFiltered && (
+                        <Text style={styles.filterNote}>
+                            Showing rooms available {fmtDate(checkIn!)} to {fmtDate(checkOut!)}
+                            {guests ? ` for ${guests} guest(s)` : ''}
+                        </Text>
+                    )}
+
+                    {loading && (
+                        <View style={styles.status}>
+                            <ActivityIndicator color="#8C6D46" />
+                            <Text style={styles.statusText}>Loading rooms...</Text>
                         </View>
-                    </Pressable>
-                )}
-            />
-        </>
+                    )}
+                    {error ? <Text style={styles.error}>{error}</Text> : null}
+                    {!loading && !error && rooms.length === 0 && (
+                        <Text style={styles.statusText}>
+                            {isFiltered
+                                ? 'No rooms available for the selected dates/guests. Try different dates.'
+                                : 'No rooms found.'}
+                        </Text>
+                    )}
+
+                    {!loading &&
+                        rooms.map((room) => (
+                            <Pressable key={room._id} style={styles.card} onPress={() => openRoom(room)}>
+                                <Image
+                                    source={room.images?.[0] ? { uri: room.images[0] } : fallbackImage}
+                                    style={styles.image}
+                                />
+                                <Text style={styles.name}>{room.name}</Text>
+                                <Text style={styles.roomDesc} numberOfLines={3}>
+                                    {room.description}
+                                </Text>
+                                <View style={styles.ratingRow}>
+                                    <Stars rating={room.rating} />
+                                    {room.numReviews > 0 && <Text style={styles.reviews}>({room.numReviews})</Text>}
+                                </View>
+                                <Text style={styles.dive}>Dive In ›</Text>
+                            </Pressable>
+                        ))}
+                </View>
+
+                <Footer />
+            </ScrollView>
+            <Navbar />
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
-    list: { padding: 16, gap: 16 },
-    form: { gap: 12, marginBottom: 4 },
-    row: { flexDirection: 'row', gap: 12 },
-    guestRow: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        backgroundColor: '#EFECE6', borderRadius: 8, padding: 12,
-    },
-    guestLabel: { fontSize: 16, color: '#1C2024', fontWeight: '600' },
-    stepper: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-    stepBtn: {
-        width: 36, height: 36, borderRadius: 18, backgroundColor: '#8C6D46',
-        alignItems: 'center', justifyContent: 'center',
-    },
-    stepText: { color: '#fff', fontSize: 20, fontWeight: '600' },
-    guestCount: { fontSize: 18, fontWeight: '600', color: '#1C2024', minWidth: 20, textAlign: 'center' },
-    error: { color: '#b3261e' },
-    button: { backgroundColor: '#8C6D46', padding: 14, borderRadius: 8, alignItems: 'center' },
-    buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-    resultsTitle: { fontSize: 16, fontWeight: '600', color: '#1C2024', marginTop: 8 },
-    empty: { textAlign: 'center', color: '#6b6b6b', marginTop: 24 },
-    card: { backgroundColor: '#EFECE6', borderRadius: 12, overflow: 'hidden' },
-    image: { width: '100%', height: 180 },
-    noImage: { backgroundColor: '#d9d4ca' },
-    cardBody: { padding: 14, gap: 4 },
-    name: { fontSize: 18, fontWeight: '600', color: '#1C2024' },
-    meta: { color: '#5a5a5a' },
-    price: { fontSize: 18, fontWeight: '700', color: '#8C6D46', marginTop: 4 },
+    section: { paddingHorizontal: 24, paddingVertical: 48 },
+    title: { fontSize: 30, fontWeight: '500', color: '#111827', textAlign: 'center', marginBottom: 12 },
+    desc: { fontSize: 14, fontWeight: '300', color: '#4b5563', textAlign: 'center', lineHeight: 22 },
+    filterNote: { fontSize: 12, color: '#896D43', fontWeight: '500', textAlign: 'center', marginTop: 12 },
+    status: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+    statusText: { color: '#6b7280', textAlign: 'center', paddingVertical: 24 },
+    error: { color: '#ef4444', textAlign: 'center', paddingVertical: 24 },
+    card: { marginTop: 40, gap: 8 },
+    image: { width: '100%', aspectRatio: 16 / 10, borderRadius: 16 },
+    name: { fontSize: 22, fontWeight: '500', color: '#111827', marginTop: 8 },
+    roomDesc: { fontSize: 14, color: '#6b7280', lineHeight: 22 },
+    ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    reviews: { fontSize: 12, color: '#9ca3af' },
+    dive: { fontSize: 14, fontWeight: '500', color: '#1f2937', marginTop: 4 },
 });

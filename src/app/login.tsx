@@ -44,7 +44,7 @@ export default function Login() {
                 <View>
                     <Pressable onPress={() => router.navigate('/')}>
                         <Image
-                            source={require('../../assets/images/grandazure-logo.png')}
+                            source={require('../../assets/images/GrandAzureLogo.png')}
                             style={styles.logo}
                             resizeMode="contain"
                         />

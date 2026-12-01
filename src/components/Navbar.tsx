@@ -47,7 +47,7 @@ export default function Navbar() {
 
     const logo = (
         <Image
-            source={require('../../assets/images/grandazure-logo.png')}
+            source={require('../../assets/images/GrandAzureLogo.png')}
             style={user ? styles.logoSmall : styles.logo}
             resizeMode="contain"
         />
