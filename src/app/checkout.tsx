@@ -1,9 +1,11 @@
+
 import { useEffect, useState } from 'react';
 import {
     View, Text, TextInput, ScrollView, Pressable, ActivityIndicator,
-    Alert, KeyboardAvoidingView, Platform, StyleSheet,
+    KeyboardAvoidingView, Platform, StyleSheet,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { usePaystack } from 'react-native-paystack-webview';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Room, naira, fmtDate, nightsBetween, toYMD } from '@/lib/types';
@@ -27,6 +29,11 @@ export default function Checkout() {
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
     const [error, setError] = useState('');
+
+    const { popup } = usePaystack();
+    const [submitting, setSubmitting] = useState(false);
+    const [paidRef, setPaidRef] = useState<string | null>(null);
+    const [noRoom, setNoRoom] = useState(false);
 
     // load the room again so the price comes from the server, not from the screen before
     useEffect(() => {
@@ -57,7 +64,9 @@ export default function Checkout() {
     if (loadError || !room || !checkIn || !checkOut || !guests) {
         return (
             <View style={styles.center}>
-                <Text style={styles.error}>{loadError || 'Missing booking details. Go back and pick your dates.'}</Text>
+                <Text style={styles.error}>
+                    {loadError || 'Missing booking details. Go back and pick your dates.'}
+                </Text>
             </View>
         );
     }
@@ -65,6 +74,53 @@ export default function Checkout() {
     const nights = nightsBetween(checkIn, checkOut);
     const guestCount = Number(guests);
     const total = room.pricePerNight * nights;
+
+    async function createBooking(reference: string) {
+        setSubmitting(true);
+        setError('');
+        try {
+            const res: any = await api('/bookings', {
+                method: 'POST',
+                body: JSON.stringify({
+                    roomType: room!._id,
+                    checkIn,
+                    checkOut,
+                    guests: guestCount,
+                    totalPrice: total,
+                    paymentReference: reference,
+                    guestDetails: {
+                        firstName: firstName.trim(),
+                        lastName: lastName.trim(),
+                        email: email.trim(),
+                        phone: phone.trim(),
+                    },
+                }),
+            });
+            router.replace({ pathname: '/receipt', params: { data: JSON.stringify(res) } });
+        } catch (e: any) {
+            setPaidRef(reference);
+            if (e.status === 409) {
+                setNoRoom(true);
+                setError(`No room of this type was left after payment. Contact the hotel with your payment reference: ${reference}`);
+            } else {
+                setError(`Payment went through but the booking was not saved (${e.message}). Tap Retry. Payment reference: ${reference}`);
+            }
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    function startPayment() {
+        const reference = String(Date.now());
+        popup.checkout({
+            email: email.trim(),
+            amount: total,
+            reference,
+            onSuccess: () => createBooking(reference),
+            onCancel: () => setError('Payment cancelled'),
+            onError: (err: any) => setError('Payment error: ' + (err?.message ?? 'please try again')),
+        });
+    }
 
     function onContinue() {
         setError('');
@@ -75,8 +131,7 @@ export default function Checkout() {
         if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email');
         if (phone.replace(/\D/g, '').length < 7) return setError('Enter a valid phone number');
 
-        // payment is wired in the next step
-        Alert.alert('Details look good', 'Payment comes next.');
+        startPayment();
     }
 
     return (
@@ -145,8 +200,18 @@ export default function Checkout() {
 
                     {error ? <Text style={styles.error}>{error}</Text> : null}
 
-                    <Pressable style={styles.button} onPress={onContinue}>
-                        <Text style={styles.buttonText}>Continue to payment</Text>
+                    <Pressable
+                        style={[styles.button, (submitting || noRoom) && styles.buttonOff]}
+                        disabled={submitting || noRoom}
+                        onPress={paidRef ? () => createBooking(paidRef) : onContinue}
+                    >
+                        {submitting ? (
+                            <ActivityIndicator color="#fff" />
+                        ) : (
+                            <Text style={styles.buttonText}>
+                                {paidRef ? 'Retry booking' : `Pay ${naira(total)}`}
+                            </Text>
+                        )}
                     </Pressable>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -173,4 +238,5 @@ const styles = StyleSheet.create({
     error: { color: '#b3261e' },
     button: { backgroundColor: '#8C6D46', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 4 },
     buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+    buttonOff: { opacity: 0.5 },
 });
