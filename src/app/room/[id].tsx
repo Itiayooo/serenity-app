@@ -1,28 +1,42 @@
-
 import { useEffect, useState } from 'react';
 import {
     View, Text, Image, FlatList, ScrollView, Pressable, ActivityIndicator,
     useWindowDimensions, StyleSheet,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import DateField from '@/components/date-field';
 import { api } from '@/lib/api';
-import { Room, naira, nightsBetween, fmtDate } from '@/lib/types';
+import { Room, naira, nightsBetween, toYMD, fromYMD } from '@/lib/types';
+
+const addDays = (ymd: string, n: number) => {
+    const d = fromYMD(ymd);
+    d.setDate(d.getDate() + n);
+    return toYMD(d);
+};
 
 export default function RoomDetails() {
-    const { id, checkIn, checkOut, guests } = useLocalSearchParams<{
+    const router = useRouter();
+    const params = useLocalSearchParams<{
         id: string;
         checkIn?: string;
         checkOut?: string;
         guests?: string;
     }>();
-
+    const { id } = params;
     const { width } = useWindowDimensions();
-    const router = useRouter();
+    const today = toYMD(new Date());
 
     const [room, setRoom] = useState<Room | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [page, setPage] = useState(0);
+
+    // dates and guests start from the search screen if you came from there
+    const [checkIn, setCheckIn] = useState(params.checkIn ?? today);
+    const [checkOut, setCheckOut] = useState(params.checkOut ?? addDays(today, 1));
+    const [guests, setGuests] = useState(Number(params.guests) || 1);
+    const [checking, setChecking] = useState(false);
+    const [availError, setAvailError] = useState('');
 
     useEffect(() => {
         api<Room>(`/rooms/${id}`)
@@ -47,9 +61,44 @@ export default function RoomDetails() {
         );
     }
 
-    const hasStay = !!(checkIn && checkOut && guests);
-    const nights = hasStay ? nightsBetween(checkIn!, checkOut!) : 0;
-    const tooMany = hasStay && Number(guests) > room.capacity;
+    const nights = nightsBetween(checkIn, checkOut);
+    const tooMany = guests > room.capacity;
+
+    function onCheckIn(v: string) {
+        setCheckIn(v);
+        if (nightsBetween(v, checkOut) < 1) setCheckOut(addDays(v, 1));
+        setAvailError('');
+    }
+
+    function onCheckOut(v: string) {
+        setCheckOut(v);
+        setAvailError('');
+    }
+
+    async function onBook() {
+        setAvailError('');
+        if (nights < 1) return setAvailError('Check-out must be after check-in');
+        if (guests > room!.capacity) return setAvailError(`This room takes up to ${room!.capacity} guests`);
+        setChecking(true);
+        try {
+            const data: any = await api(
+                `/rooms/available?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`
+            );
+            const list: Room[] = Array.isArray(data) ? data : data.rooms ?? [];
+            if (!list.some((r) => r._id === room!._id)) {
+                setAvailError('This room is not available for those dates. Try other dates.');
+                return;
+            }
+            router.push({
+                pathname: '/checkout',
+                params: { id: room!._id, checkIn, checkOut, guests: String(guests) },
+            });
+        } catch (e: any) {
+            setAvailError(e.message);
+        } finally {
+            setChecking(false);
+        }
+    }
 
     return (
         <>
@@ -119,36 +168,61 @@ export default function RoomDetails() {
                         </>
                     )}
 
-                    {hasStay ? (
-                        <>
-                            <View style={styles.stay}>
-                                <Text style={styles.sectionTitle}>Your stay</Text>
-                                <Text style={styles.text}>
-                                    {fmtDate(checkIn!)} to {fmtDate(checkOut!)}
-                                </Text>
-                                <Text style={styles.text}>
-                                    {nights} night{nights === 1 ? '' : 's'} · {guests} guest{guests === '1' ? '' : 's'}
-                                </Text>
-                                <Text style={styles.price}>{naira(room.pricePerNight * nights)}</Text>
-                                {tooMany && (
-                                    <Text style={styles.warn}>This room takes up to {room.capacity} guests.</Text>
-                                )}
-                            </View>
+                    <Text style={styles.sectionTitle}>Your stay</Text>
+                    <View style={styles.row}>
+                        <DateField
+                            label="Check-in"
+                            value={checkIn}
+                            minimumDate={fromYMD(today)}
+                            onChange={onCheckIn}
+                        />
+                        <DateField
+                            label="Check-out"
+                            value={checkOut}
+                            minimumDate={fromYMD(addDays(checkIn, 1))}
+                            onChange={onCheckOut}
+                        />
+                    </View>
+
+                    <View style={styles.guestRow}>
+                        <Text style={styles.guestLabel}>Guests</Text>
+                        <View style={styles.stepper}>
                             <Pressable
-                                style={[styles.button, tooMany && styles.buttonOff]}
-                                disabled={tooMany}
-                                onPress={() =>
-                                    router.push({ pathname: '/checkout', params: { id: room._id, checkIn, checkOut, guests } })
-                                }
+                                style={styles.stepBtn}
+                                onPress={() => { setGuests(Math.max(1, guests - 1)); setAvailError(''); }}
                             >
-                                <Text style={styles.buttonText}>Book now</Text>
+                                <Text style={styles.stepText}>-</Text>
                             </Pressable>
-                        </>
-                    ) : (
-                        <Pressable style={styles.button} onPress={() => router.push('/search')}>
-                            <Text style={styles.buttonText}>Check availability</Text>
-                        </Pressable>
-                    )}
+                            <Text style={styles.guestCount}>{guests}</Text>
+                            <Pressable
+                                style={styles.stepBtn}
+                                onPress={() => { setGuests(Math.min(room.capacity, guests + 1)); setAvailError(''); }}
+                            >
+                                <Text style={styles.stepText}>+</Text>
+                            </Pressable>
+                        </View>
+                    </View>
+
+                    <View style={styles.totalBox}>
+                        <Text style={styles.meta}>
+                            {naira(room.pricePerNight)} x {nights > 0 ? nights : 0} night{nights === 1 ? '' : 's'}
+                        </Text>
+                        <Text style={styles.total}>{naira(room.pricePerNight * Math.max(nights, 0))}</Text>
+                    </View>
+
+                    {availError ? <Text style={styles.error}>{availError}</Text> : null}
+
+                    <Pressable
+                        style={[styles.button, (checking || tooMany) && styles.buttonOff]}
+                        onPress={onBook}
+                        disabled={checking || tooMany}
+                    >
+                        {checking ? (
+                            <ActivityIndicator color="#fff" />
+                        ) : (
+                            <Text style={styles.buttonText}>Book now</Text>
+                        )}
+                    </Pressable>
                 </View>
             </ScrollView>
         </>
@@ -175,12 +249,28 @@ const styles = StyleSheet.create({
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { backgroundColor: '#EFECE6', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
     chipText: { color: '#1C2024', fontSize: 13 },
+    row: { flexDirection: 'row', gap: 12, marginTop: 4 },
+    guestRow: {
+        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+        backgroundColor: '#EFECE6', borderRadius: 8, padding: 12, marginTop: 8,
+    },
+    guestLabel: { fontSize: 16, color: '#1C2024', fontWeight: '600' },
+    stepper: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    stepBtn: {
+        width: 36, height: 36, borderRadius: 18, backgroundColor: '#8C6D46',
+        alignItems: 'center', justifyContent: 'center',
+    },
+    stepText: { color: '#fff', fontSize: 20, fontWeight: '600' },
+    guestCount: { fontSize: 18, fontWeight: '600', color: '#1C2024', minWidth: 20, textAlign: 'center' },
+    totalBox: {
+        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+        marginTop: 12,
+    },
+    total: { fontSize: 20, fontWeight: '700', color: '#8C6D46' },
     button: {
         backgroundColor: '#8C6D46', padding: 14, borderRadius: 8,
-        alignItems: 'center', marginTop: 24, marginBottom: 24,
+        alignItems: 'center', marginTop: 12, marginBottom: 24,
     },
+    buttonOff: { opacity: 0.5 },
     buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-    stay: { backgroundColor: '#EFECE6', borderRadius: 12, padding: 14, gap: 4, marginTop: 20 },
-    warn: { color: '#b3261e', marginTop: 4 },
-    buttonOff: { opacity: 0.4 },
 });
