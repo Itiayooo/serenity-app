@@ -67,6 +67,10 @@ export default function Login() {
                     <Text style={styles.buttonText}>Log in</Text>
                 )}
             </Pressable>
+
+            <Pressable onPress={() => router.replace('/register')}>
+                <Text style={styles.link}>No account yet? Create one</Text>
+            </Pressable>
         </KeyboardAvoidingView>
     );
 }
