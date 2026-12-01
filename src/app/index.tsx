@@ -63,16 +63,10 @@ export default function Rooms() {
       <Stack.Screen
         options={{
           title: 'Grand Azure',
-          headerLeft: () =>
-            user ? (
-              <Pressable onPress={logout}>
-                <Text style={styles.headerLink}>Log out</Text>
-              </Pressable>
-            ) : null,
           headerRight: () =>
             authLoading ? null : user ? (
-              <Pressable onPress={() => router.push('/bookings')}>
-                <Text style={styles.headerLink}>My bookings</Text>
+              <Pressable onPress={() => router.push('/profile')}>
+                <Text style={styles.headerLink}>Account</Text>
               </Pressable>
             ) : (
               <Pressable onPress={() => router.push('/login')}>

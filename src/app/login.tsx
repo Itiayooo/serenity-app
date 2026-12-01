@@ -94,4 +94,5 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+    link: { color: '#8C6D46', textAlign: 'center', marginTop: 8, fontWeight: '600' },
 });
