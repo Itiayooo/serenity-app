@@ -3,13 +3,14 @@ import {
     View, Text, Image, FlatList, ScrollView, Pressable, ActivityIndicator,
     useWindowDimensions, StyleSheet,
 } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '@/lib/api';
 import { Room, naira } from '@/lib/types';
 
 export default function RoomDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const { width } = useWindowDimensions();
+    const router = useRouter();
     const [room, setRoom] = useState<Room | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -106,7 +107,7 @@ export default function RoomDetails() {
                         </>
                     )}
 
-                    <Pressable style={styles.button}>
+                    <Pressable style={styles.button} onPress={() => router.push('/search')}>
                         <Text style={styles.buttonText}>Check availability</Text>
                     </Pressable>
                 </View>

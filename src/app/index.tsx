@@ -85,6 +85,11 @@ export default function Rooms() {
         data={rooms}
         keyExtractor={(r) => r._id}
         contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <Pressable style={styles.searchBtn} onPress={() => router.push('/search')}>
+            <Text style={styles.buttonText}>Search by dates</Text>
+          </Pressable>
+        }
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8C6D46" />
         }
@@ -123,6 +128,7 @@ const styles = StyleSheet.create({
   button: { backgroundColor: '#8C6D46', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 },
   buttonText: { color: '#fff', fontWeight: '600' },
   headerLink: { color: '#8C6D46', fontWeight: '600', fontSize: 16 },
+  searchBtn: { backgroundColor: '#8C6D46', padding: 14, borderRadius: 8, alignItems: 'center' },
   list: { padding: 16, gap: 16 },
   card: { backgroundColor: '#EFECE6', borderRadius: 12, overflow: 'hidden' },
   image: { width: '100%', height: 200 },
