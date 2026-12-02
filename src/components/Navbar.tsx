@@ -29,6 +29,14 @@ export default function Navbar() {
         ...(user ? [{ name: 'Settings', path: '/settings' }] : []),
     ];
 
+    // const links = [
+    //     { name: 'Home', path: '/' },
+    //     { name: 'About Us', path: '/about' },
+    //     { name: 'Contact', path: '/contact' },
+    //     { name: 'Rooms', path: '/search' },
+    //     { name: 'Settings', path: '/settings' },
+    // ];
+
     function go(path: string) {
         setOpen(false);
         if (path === '/') router.navigate('/');

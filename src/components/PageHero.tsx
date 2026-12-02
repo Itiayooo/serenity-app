@@ -1,22 +1,28 @@
+
 import { ReactNode } from 'react';
 import { ImageBackground, ImageSourcePropType, View, Text, useWindowDimensions, StyleSheet } from 'react-native';
 
 type Props = {
     source: ImageSourcePropType;
-    title: string;
-    description: string;
+    title?: string;
+    description?: string;
     children?: ReactNode;
 };
 
 export default function PageHero({ source, title, description, children }: Props) {
     const { height } = useWindowDimensions();
+
     return (
         <ImageBackground source={source} style={[styles.hero, { minHeight: height }, !children && { justifyContent: 'center' }]}>
             <View style={styles.overlay} />
-            <View style={styles.textBlock}>
-                <Text style={styles.title}>{title}</Text>
-                <Text style={styles.desc}>{description}</Text>
-            </View>
+
+            {title || description ? (
+                <View style={styles.textBlock}>
+                    {title ? <Text style={styles.title}>{title}</Text> : null}
+                    {description ? <Text style={styles.desc}>{description}</Text> : null}
+                </View>
+            ) : null}
+
             {children}
         </ImageBackground>
     );
