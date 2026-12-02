@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 import {
     View, Text, ScrollView, Pressable, ActivityIndicator, Alert, StyleSheet,
@@ -24,6 +25,7 @@ export default function Receipt() {
     const [saving, setSaving] = useState(false);
     const [emailSent, setEmailSent] = useState(false);
     const sentRef = useRef(false);
+    const qrRef = useRef<any>(null);
 
     let res: any = null;
     try {
@@ -91,21 +93,62 @@ export default function Receipt() {
     async function onDownload() {
         setSaving(true);
         try {
-            const all: [string, string][] = [['Reference:', reference!], ...rows, ['Total Amount Paid:', totalText]];
+            // turn the QR code into an image the PDF can hold
+            const qr: string = await new Promise((resolve) => {
+                if (!qrRef.current?.toDataURL) return resolve('');
+                qrRef.current.toDataURL((d: string) => resolve(d));
+            });
+
+            const rowsHtml = rows
+                .map(
+                    ([l, v]) =>
+                        `<div class="row"><span class="l">${esc(l)}</span><span class="v">${esc(v)}</span></div>`
+                )
+                .join('');
+
             const html = `
-        <html><body style="font-family: Helvetica, Arial, sans-serif; padding: 32px; color: #1C2024;">
-          <h1 style="margin:0;">Grand Azure Hotel</h1>
-          <p style="color:#5a5a5a;margin:4px 0 24px;">Official Booking Receipt</p>
-          <table style="width:100%;border-collapse:collapse;">
-            ${all
-                    .map(
-                        ([l, v]) =>
-                            `<tr><td style="padding:10px 0;border-bottom:1px solid #ddd;color:#5a5a5a;">${esc(l)}</td><td style="padding:10px 0;border-bottom:1px solid #ddd;text-align:right;font-weight:600;">${esc(v)}</td></tr>`
-                    )
-                    .join('')}
-          </table>
-                   <p style="margin-top:24px;color:#5a5a5a;font-size:12px;">Verify this booking: ${esc(verificationUrl)}</p>
-        </body></html>`;
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <style>
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { font-family: Helvetica, Arial, sans-serif; background: #FAF9F6; margin: 0; padding: 32px; color: #111827; }
+            .card { background: #fff; border: 1px solid #f3f4f6; border-radius: 16px; padding: 32px; max-width: 560px; margin: 0 auto; text-align: center; }
+            .check { width: 64px; height: 64px; border-radius: 32px; background: #ecfdf5; color: #059669; font-size: 30px; line-height: 64px; margin: 0 auto 20px; }
+            h1 { font-size: 24px; font-weight: 500; margin: 0; }
+            .sub { font-size: 14px; font-weight: 500; color: #4b5563; margin: 6px 0 0; }
+            .ref { font-size: 12px; color: #9ca3af; margin: 4px 0 0; }
+            .details { background: #EFECE6; border-radius: 12px; padding: 20px; margin: 24px 0; text-align: left; }
+            .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 0 0 10px; margin: 0 0 10px; border-bottom: 1px solid rgba(0,0,0,0.12); }
+            .row .l { color: #374151; }
+            .row .v { font-weight: 500; text-align: right; }
+            .total { display: flex; justify-content: space-between; font-size: 13px; }
+            .total .v { font-weight: 700; }
+            .qr { display: inline-block; padding: 12px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+            .qr img { width: 112px; height: 112px; display: block; }
+            .scan { font-size: 10px; color: #9ca3af; margin-top: 8px; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="check">&#10003;</div>
+            <h1>Grand Azure Hotel</h1>
+            <p class="sub">Official Booking Receipt</p>
+            <p class="ref">Reference: #${esc(reference)}</p>
+
+            <div class="details">
+              ${rowsHtml}
+              <div class="total">
+                <span>Total Amount Paid:</span>
+                <span class="v">${esc(totalText)}</span>
+              </div>
+            </div>
+
+            ${qr ? `<div class="qr"><img src="data:image/png;base64,${qr}" /></div>` : ''}
+            <p class="scan">Scan to verify booking</p>
+          </div>
+        </body>
+      </html>`;
 
             await Print.printAsync({ html });
         } catch (e: any) {
@@ -174,7 +217,7 @@ export default function Receipt() {
 
                     <View style={{ alignItems: 'center', gap: 8 }}>
                         <View style={s.qr}>
-                            <QRCode value={verificationUrl} size={112} />
+                            <QRCode value={verificationUrl} size={112} getRef={(c) => (qrRef.current = c)} />
                         </View>
                         <Text style={s.qrText}>Scan to verify booking</Text>
                     </View>
