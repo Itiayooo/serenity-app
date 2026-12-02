@@ -11,6 +11,7 @@ import * as Sharing from 'expo-sharing';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { naira, fmtDate } from '@/lib/types';
+import * as FileSystem from 'expo-file-system/legacy';
 
 const esc = (v: any) =>
     String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -106,8 +107,11 @@ export default function Receipt() {
           <p style="margin-top:24px;color:#5a5a5a;font-size:12px;">Verify this booking: ${esc(verificationUrl)}</p>
         </body></html>`;
             const { uri } = await Print.printToFileAsync({ html });
+            const safeRef = String(reference).replace(/[^a-zA-Z0-9_-]/g, '');
+            const dest = `${FileSystem.cacheDirectory}receipt-${safeRef}.pdf`;
+            await FileSystem.copyAsync({ from: uri, to: dest });
             if (await Sharing.isAvailableAsync()) {
-                await Sharing.shareAsync(uri, {
+                await Sharing.shareAsync(dest, {
                     mimeType: 'application/pdf',
                     dialogTitle: 'Save or share receipt',
                     UTI: 'com.adobe.pdf',
