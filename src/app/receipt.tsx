@@ -104,21 +104,10 @@ export default function Receipt() {
                     )
                     .join('')}
           </table>
-          <p style="margin-top:24px;color:#5a5a5a;font-size:12px;">Verify this booking: ${esc(verificationUrl)}</p>
+                   <p style="margin-top:24px;color:#5a5a5a;font-size:12px;">Verify this booking: ${esc(verificationUrl)}</p>
         </body></html>`;
-            const { uri } = await Print.printToFileAsync({ html });
-            const safeRef = String(reference).replace(/[^a-zA-Z0-9_-]/g, '');
-            const dest = `${FileSystem.cacheDirectory}receipt-${safeRef}.pdf`;
-            await FileSystem.copyAsync({ from: uri, to: dest });
-            if (await Sharing.isAvailableAsync()) {
-                await Sharing.shareAsync(dest, {
-                    mimeType: 'application/pdf',
-                    dialogTitle: 'Save or share receipt',
-                    UTI: 'com.adobe.pdf',
-                });
-            } else {
-                Alert.alert('PDF created', 'Sharing is not available on this device.');
-            }
+
+            await Print.printAsync({ html });
         } catch (e: any) {
             Alert.alert('Could not create PDF', e.message);
         } finally {
