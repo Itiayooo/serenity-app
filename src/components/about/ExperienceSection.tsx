@@ -1,0 +1,32 @@
+import { View, Text, Image, StyleSheet } from 'react-native';
+
+const features = [
+    { id: 1, image: require('../../../assets/images/learn-more-i.png'), alt: 'Resort Pool and Villa' },
+    { id: 2, image: require('../../../assets/images/learn-more-ii.png'), alt: 'Oceanview Cabanas at Sunset' },
+    { id: 3, image: require('../../../assets/images/learn-more-iii.png'), alt: 'Tropical Pool Area' },
+];
+
+export default function ExperienceSection() {
+    return (
+        <View style={styles.section}>
+            <Text style={styles.title}>{'Where Hospitality\nBecomes An Experience'}</Text>
+            <Text style={styles.sub}>
+                Learn more about what makes your stay with us truly unforgettable.
+            </Text>
+
+            <View style={styles.cards}>
+                {features.map((f) => (
+                    <Image key={f.id} source={f.image} style={styles.card} accessibilityLabel={f.alt} />
+                ))}
+            </View>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    section: { backgroundColor: '#fff', paddingHorizontal: 24, paddingVertical: 48 },
+    title: { fontSize: 32, fontWeight: '500', color: '#282828', lineHeight: 38 },
+    sub: { fontSize: 14, color: '#808080', lineHeight: 22, marginTop: 14, marginBottom: 32 },
+    cards: { gap: 24 },
+    card: { width: '100%', aspectRatio: 3 / 4, borderRadius: 16 },
+});

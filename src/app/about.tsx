@@ -3,8 +3,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Navbar from '@/components/Navbar';
 import PageHero from '@/components/PageHero';
-import AboutSection from '@/components/about/AboutSection';
 import Footer from '@/components/landing/Footer';
+import AboutSection from '@/components/about/AboutSection';
+import ExperienceSection from '@/components/about/ExperienceSection';
 
 export default function About() {
     return (
@@ -18,6 +19,7 @@ export default function About() {
                     description="Our story is built on connection, comfort, and exceptional service"
                 />
                 <AboutSection />
+                <ExperienceSection />
                 <Footer />
             </ScrollView>
             <Navbar />
