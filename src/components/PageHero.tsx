@@ -11,7 +11,7 @@ type Props = {
 export default function PageHero({ source, title, description, children }: Props) {
     const { height } = useWindowDimensions();
     return (
-        <ImageBackground source={source} style={[styles.hero, { minHeight: height }]}>
+        <ImageBackground source={source} style={[styles.hero, { minHeight: height }, !children && { justifyContent: 'center' }]}>
             <View style={styles.overlay} />
             <View style={styles.textBlock}>
                 <Text style={styles.title}>{title}</Text>

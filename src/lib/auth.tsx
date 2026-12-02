@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { api, saveToken, clearToken, getToken } from './api';
 
@@ -15,6 +16,7 @@ type AuthState = {
     login: (email: string, password: string) => Promise<void>;
     register: (data: { name: string; email: string; phone: string; password: string }) => Promise<void>;
     logout: () => Promise<void>;
+    updateUser: (u: User) => void;
 };
 
 const AuthContext = createContext<AuthState>(null as any);
@@ -65,8 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
     }
 
+    function updateUser(u: User) {
+        setUser(u);
+    }
+
     return (
-        <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+        <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

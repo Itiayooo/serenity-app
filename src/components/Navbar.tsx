@@ -24,13 +24,9 @@ export default function Navbar() {
 
     const links = [
         { name: 'Home', path: '/' },
+        { name: 'About Us', path: '/about' },
         { name: 'Rooms', path: '/search' },
-        ...(user
-            ? [
-                { name: 'My Bookings', path: '/bookings' },
-                { name: 'Account', path: '/profile' },
-            ]
-            : []),
+        ...(user ? [{ name: 'Settings', path: '/settings' }] : []),
     ];
 
     function go(path: string) {

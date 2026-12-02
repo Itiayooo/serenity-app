@@ -132,7 +132,7 @@ export default function Receipt() {
                 </Pressable>
 
                 {user && (
-                    <Pressable style={styles.outline} onPress={() => router.replace('/bookings')}>
+                    <Pressable style={styles.outline} onPress={() => router.replace({ pathname: '/settings', params: { tab: 'orders' } })}>
                         <Text style={styles.outlineText}>View my bookings</Text>
                     </Pressable>
                 )}

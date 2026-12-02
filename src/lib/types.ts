@@ -27,6 +27,7 @@ export type Booking = {
     status: string;
     paymentStatus: string;
     paymentReference: string;
+    createdAt?: string;
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
