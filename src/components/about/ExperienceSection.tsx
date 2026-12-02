@@ -1,7 +1,7 @@
 import { View, Text, Image, useWindowDimensions, StyleSheet } from 'react-native';
 
 const PAD = 24;
-const RATIO = 1; // image height as a fraction of its width (1 = square). Smaller = shorter
+const RATIO = 1; 
 
 const features = [
     { id: 1, image: require('../../../assets/images/learn-more-i.png'), alt: 'Resort Pool and Villa' },
