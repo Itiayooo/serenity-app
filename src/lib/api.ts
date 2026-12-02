@@ -3,7 +3,13 @@ import * as SecureStore from 'expo-secure-store';
 export const API_URL = 'https://azure-hotel-management-system.onrender.com/api';
 const TOKEN_KEY = 'token';
 
-export const getToken = () => SecureStore.getItemAsync(TOKEN_KEY);
+export const getToken = async () => {
+    try {
+        return await SecureStore.getItemAsync(TOKEN_KEY);
+    } catch {
+        return null;
+    }
+};
 export const saveToken = (t: string) => SecureStore.setItemAsync(TOKEN_KEY, t);
 export const clearToken = () => SecureStore.deleteItemAsync(TOKEN_KEY);
 
@@ -24,4 +30,5 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
         throw err;
     }
     return data;
-} 
+}
+

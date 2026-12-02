@@ -1,4 +1,7 @@
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, useWindowDimensions, StyleSheet } from 'react-native';
+
+const PAD = 24;
+const RATIO = 1; // image height as a fraction of its width (1 = square). Smaller = shorter
 
 const features = [
     { id: 1, image: require('../../../assets/images/learn-more-i.png'), alt: 'Resort Pool and Villa' },
@@ -7,6 +10,9 @@ const features = [
 ];
 
 export default function ExperienceSection() {
+    const { width } = useWindowDimensions();
+    const imgW = width - PAD * 2;
+
     return (
         <View style={styles.section}>
             <Text style={styles.title}>{'Where Hospitality\nBecomes An Experience'}</Text>
@@ -16,7 +22,13 @@ export default function ExperienceSection() {
 
             <View style={styles.cards}>
                 {features.map((f) => (
-                    <Image key={f.id} source={f.image} style={styles.card} accessibilityLabel={f.alt} />
+                    <Image
+                        key={f.id}
+                        source={f.image}
+                        resizeMode="cover"
+                        style={{ width: imgW, height: imgW * RATIO, borderRadius: 16 }}
+                        accessibilityLabel={f.alt}
+                    />
                 ))}
             </View>
         </View>
@@ -24,9 +36,8 @@ export default function ExperienceSection() {
 }
 
 const styles = StyleSheet.create({
-    section: { backgroundColor: '#fff', paddingHorizontal: 24, paddingVertical: 48 },
+    section: { backgroundColor: '#fff', paddingHorizontal: PAD, paddingVertical: 48 },
     title: { fontSize: 32, fontWeight: '500', color: '#282828', lineHeight: 38 },
     sub: { fontSize: 14, color: '#808080', lineHeight: 22, marginTop: 14, marginBottom: 32 },
     cards: { gap: 24 },
-    card: { width: '100%', aspectRatio: 3 / 4, borderRadius: 16 },
 });
